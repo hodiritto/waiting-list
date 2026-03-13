@@ -15,6 +15,16 @@ const waitingListSchema = new mongoose.Schema({
     trim: true,
     maxlength: [50, 'Name can not be more than 50 characters']
   },
+  type: {
+    type: String,
+    enum: ['worker', 'company'],
+    default: 'worker'
+  },
+  message: {
+    type: String,
+    trim: true,
+    maxlength: [500, 'Message can not be more than 500 characters']
+  },
   createdAt: {
     type: Date,
     default: Date.now
