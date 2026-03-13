@@ -36,4 +36,17 @@ router.post('/write', async (req, res) => {
   }
 });
 
+// @desc    Get all waiting list entries
+// @route   GET /api/v1/waiting-list
+// @access  Public (o admin)
+router.get('/', async (req, res) => {
+  try {
+    const entries = await WaitingList.find().sort({ createdAt: -1 })
+    res.status(200).json(entries)
+  } catch (err) {
+    console.error(err)
+    res.status(500).json({ success: false, error: 'Server Error' })
+  }
+})
+
 module.exports = router;
