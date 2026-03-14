@@ -19,10 +19,13 @@ router.post('/write', async (req, res) => {
     const existing = await WaitingList.findOne({ email });
     if (existing) {
       console.log(`[waiting-list] Duplicate entry attempt: ${email}`);
+
+      // Error message for duplicate email
       return res.status(400).json({ 
         success: false, 
         error: 'Questa email è già registrata nella nostra waiting list.' 
       });
+    
     }
 
     const entry = await WaitingList.create({ 
@@ -39,6 +42,7 @@ router.post('/write', async (req, res) => {
       data: entry
     });
   } catch (err) {
+    
     // Handle Mongoose Validation Errors
     if (err.name === 'ValidationError') {
       console.log(`[waiting-list] Validation error: ${err.message}`);
@@ -50,6 +54,8 @@ router.post('/write', async (req, res) => {
     }
 
     console.error('[waiting-list] Unexpected error in /write:', err);
+
+    // Error message for unexpected server error
     res.status(500).json({
       success: false,
       error: 'Errore interno del server. Riprova più tardi.'
