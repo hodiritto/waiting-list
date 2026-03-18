@@ -1,6 +1,32 @@
 const express = require('express');
 const router = express.Router();
 const WaitingList = require('../models/WaitingList');
+const { sendEmailTask } = require('../services/emailProducer');
+
+// @desc    Ping email test
+// @route   POST /ping-email
+// @access  Public
+router.post('/ping-email', async (req, res) => {
+  try {
+    const { to, from, message } = req.body;
+
+    await sendEmailTask({
+      to: to || 'davidechirichella10@gmail.com',
+      from: from || 'noreply@hodiritto.com',
+      subject: 'Ping!',
+      template: 'basic',
+      context: {
+        name: 'Davide',
+        message: message || 'ping!'
+      }
+    });
+
+    res.status(200).json({ success: true, message: 'Ping sent to queue' });
+  } catch (err) {
+    console.error('[waiting-list] Error in /ping-email:', err);
+    res.status(500).json({ success: false, error: 'Failed to queue email' });
+  }
+});
 
 // @desc    Add entry to waiting list
 // @route   POST /write
