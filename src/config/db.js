@@ -1,21 +1,17 @@
 const mongoose = require('mongoose');
 require('dotenv').config();
+const logger = require('../lib/logger');
 
 const connectDB = async () => {
-  try {
-    // Rely on environment variable for the full connection string
-    const mongoURI = process.env.MONGO_URI;
-    
-    if (!mongoURI) {
-      throw new Error('MONGO_URI is not defined in environment variables');
-    }
+  // Rely on environment variable for the full connection string
+  const mongoURI = process.env.MONGO_URI;
 
-    const conn = await mongoose.connect(mongoURI);
-    console.log(`[waiting-list] MongoDB Connected: ${conn.connection.host}`);
-  } catch (error) {
-    console.error(`[waiting-list] Error: ${error.message}`);
-    process.exit(1);
+  if (!mongoURI) {
+    throw new Error('MONGO_URI is not defined in environment variables');
   }
+
+  const conn = await mongoose.connect(mongoURI);
+  logger.info({ host: conn.connection.host }, 'MongoDB connected');
 };
 
 module.exports = connectDB;

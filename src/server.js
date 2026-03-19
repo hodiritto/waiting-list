@@ -1,19 +1,59 @@
+require('dotenv').config();
 const app = require('./app');
 const connectDB = require('./config/db');
-require('dotenv').config();
+const logger = require('./lib/logger');
 
 const PORT = process.env.PORT || 3001;
+let server;
 
-// Connect to database
-connectDB();
+const start = async () => {
+  await connectDB();
 
-const server = app.listen(PORT, () => {
-  console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
-});
+  server = app.listen(PORT, () => {
+    logger.info(
+      { port: Number(PORT), nodeEnv: process.env.NODE_ENV || 'development' },
+      'Waiting-list service started'
+    );
+  });
+};
+
+const gracefulShutdown = (signal) => {
+  logger.warn({ signal }, 'Shutdown signal received');
+
+  if (!server) {
+    process.exit(0);
+    return;
+  }
+
+  server.close(() => {
+    logger.info('HTTP server closed');
+    process.exit(0);
+  });
+};
 
 // Handle unhandled promise rejections
-process.on('unhandledRejection', (err, promise) => {
-  console.log(`Error: ${err.message}`);
-  // Close server & exit process
+process.on('unhandledRejection', (reason) => {
+  logger.fatal({ reason }, 'Unhandled promise rejection');
+  if (!server) {
+    process.exit(1);
+    return;
+  }
   server.close(() => process.exit(1));
+});
+
+process.on('uncaughtException', (error) => {
+  logger.fatal({ err: error }, 'Uncaught exception');
+  if (!server) {
+    process.exit(1);
+    return;
+  }
+  server.close(() => process.exit(1));
+});
+
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+
+start().catch((error) => {
+  logger.fatal({ err: error }, 'Failed to start waiting-list service');
+  process.exit(1);
 });

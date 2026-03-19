@@ -1,4 +1,5 @@
 const amqp = require('amqplib');
+const logger = require('../lib/logger');
 
 const RABBITMQ_URL = process.env.RABBITMQ_URL || 'amqp://localhost:5672';
 const QUEUE_NAME = 'email_queue';
@@ -16,11 +17,20 @@ async function sendEmailTask(payload) {
       persistent: true,
     });
 
-    console.log(`[EmailProducer] Sent task to ${payload.to}`);
+    logger.info(
+      {
+        queue: QUEUE_NAME,
+        to: payload.to,
+        template: payload.template,
+        subject: payload.subject
+      },
+      'Queued email task'
+    );
     
     await channel.close();
   } catch (error) {
-    console.error('[EmailProducer] Error:', error);
+    logger.error({ err: error, queue: QUEUE_NAME }, 'Failed to queue email task');
+    throw error;
   } finally {
     if (connection) await connection.close();
   }
