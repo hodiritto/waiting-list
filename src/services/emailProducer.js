@@ -2,7 +2,7 @@ const amqp = require('amqplib');
 const logger = require('../lib/logger');
 
 const RABBITMQ_URL = process.env.RABBITMQ_URL || 'amqp://localhost:5672';
-const QUEUE_NAME = 'email_queue';
+const QUEUE_NAME = process.env.RABBITMQ_EMAIL_QUEUE || 'email_queue';
 
 async function sendEmailTask(payload) {
   let connection;
