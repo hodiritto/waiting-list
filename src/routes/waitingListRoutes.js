@@ -4,6 +4,8 @@ const WaitingList = require('../models/WaitingList');
 const { sendEmailTask } = require('../services/emailProducer');
 const logger = require('../lib/logger');
 
+const { authenticate, authorizeRole } = require('../middleware/authMiddleware');
+
 const allowedTypes = new Set(['worker', 'company']);
 
 const normalizeEmail = (email) => (typeof email === 'string' ? email.trim().toLowerCase() : '');
@@ -148,10 +150,10 @@ router.post('/write', async (req, res) => {
 
 // @desc    Get all waiting list entries
 // @route   GET /
-// @access  Public (or admin)
-router.get('/', async (req, res) => {
+// @access  Admin only
+router.get('/', authenticate, authorizeRole('admin'), async (req, res) => {
   try {
-    logger.info('Fetching all waiting-list entries');
+    logger.info({ userId: req.user?.sub }, 'Admin fetching all waiting-list entries');
     const entries = await WaitingList.find().sort({ createdAt: -1 });
     res.status(200).json(entries);
   } catch (err) {
