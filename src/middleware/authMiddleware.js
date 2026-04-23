@@ -2,6 +2,18 @@
  * Authentication middleware - uses headers injected by the hodiritto-auth gateway.
  */
 const authenticate = (req, res, next) => {
+  // If authentication is disabled (for local development only)
+  // Safety: NEVER skip authentication in production mode
+  if (process.env.AUTHENTICATION === 'false' && process.env.NODE_ENV !== 'production') {
+    req.user = {
+      id: 'mock-user-id',
+      sub: 'mock-user-id',
+      email: 'admin@hodiritto.local',
+      role: 'admin'
+    };
+    return next();
+  }
+
   // Extract user info from headers set by the gateway
   const userId = req.headers['x-user-id'];
   const email = req.headers['x-user-email'];
