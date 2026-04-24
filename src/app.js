@@ -1,9 +1,22 @@
 const express = require('express');
 const cors = require('cors');
+const rateLimit = require('express-rate-limit');
 const waitingListRoutes = require('./routes/waitingListRoutes');
 const logger = require('./lib/logger');
 
 const app = express();
+
+// Rate limiting
+const generalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // Limit each IP to 100 requests per window
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, error: 'Too many requests, please try again later.' }
+});
+
+// Apply general limiter to all routes
+app.use(generalLimiter);
 
 // Body parser
 app.use(express.json());
