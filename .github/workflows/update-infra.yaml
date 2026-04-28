@@ -1,0 +1,53 @@
+name: Update Infrastructure
+
+on:
+  workflow_run:
+    workflows: ["Push to GHCR"]
+    types:
+      - completed
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  update-infra:
+    runs-on: ubuntu-latest
+    # Only run if the triggering workflow was successful AND it was a tag push (starts with v)
+    if: ${{ github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v') }}
+    
+    steps:
+      - name: Extract version
+        id: get_version
+        run: |
+          TAG_NAME="${{ github.event.workflow_run.head_branch }}"
+          echo "VERSION=${TAG_NAME#v}" >> $GITHUB_OUTPUT
+
+      - name: Checkout Infrastructure Repo
+        uses: actions/checkout@v4
+        with:
+          repository: hodiritto/hodiritto-infrastructure
+          token: ${{ secrets.INFRA_PAT }}
+          path: infrastructure
+
+      - name: Update versions.env
+        run: |
+          cd infrastructure
+          sed -i 's/^WAITING_LIST_VERSION=.*/WAITING_LIST_VERSION=${{ steps.get_version.outputs.VERSION }}/' versions.env
+          
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@v6
+        with:
+          token: ${{ secrets.INFRA_PAT }}
+          path: infrastructure
+          commit-message: "chore(deps): update waiting-list to ${{ steps.get_version.outputs.VERSION }}"
+          committer: GitHub <noreply@github.com>
+          author: ${{ github.actor }} <${{ github.actor }}@users.noreply.github.com>
+          signoff: false
+          branch: update-waiting-list-${{ steps.get_version.outputs.VERSION }}
+          delete-branch: true
+          title: "chore(deps): update waiting-list to ${{ steps.get_version.outputs.VERSION }}"
+          body: |
+            Automated version update for `waiting-list` triggered by successful build of tag `${{ github.event.workflow_run.head_branch }}`.
+          labels: |
+            dependencies
+            automated-pr
