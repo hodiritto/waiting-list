@@ -5,6 +5,13 @@ const waitingListRoutes = require('./routes/waitingListRoutes');
 const logger = require('./lib/logger');
 
 const app = express();
+const pinoHttp = require('pino-http')({ 
+  logger,
+  genReqId: (req) => req.headers['x-request-id'] || Math.random().toString(36).substring(7)
+});
+
+// Apply pino-http logger
+app.use(pinoHttp);
 
 // Rate limiting
 const generalLimiter = rateLimit({
@@ -23,26 +30,6 @@ app.use(express.json());
 
 // Enable CORS
 app.use(cors());
-
-// Log request lifecycle with response status and duration.
-app.use((req, res, next) => {
-  const start = Date.now();
-
-  res.on('finish', () => {
-    logger.info(
-      {
-        method: req.method,
-        path: req.originalUrl,
-        statusCode: res.statusCode,
-        durationMs: Date.now() - start,
-        ip: req.ip
-      },
-      'HTTP request completed'
-    );
-  });
-
-  next();
-});
 
 // Health check
 app.get('/health', (req, res) => {
