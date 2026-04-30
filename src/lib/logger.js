@@ -27,7 +27,17 @@ const logger = pino({
     }
   },
   redact: {
-    paths: ['req.headers.authorization', '*.password', '*.token'],
+    paths: [
+      'req.headers.authorization',
+      '*.password',
+      '*.token',
+      '*.email',
+      'email',
+      '*.name',
+      'name',
+      '*.message',
+      'message'
+    ],
     remove: true
   }
 });
