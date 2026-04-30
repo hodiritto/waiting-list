@@ -1,3 +1,5 @@
+const logger = require('../lib/logger');
+
 /**
  * Authentication middleware - uses headers injected by the hodiritto-auth gateway.
  */
@@ -38,10 +40,18 @@ const authorizeRole = (requiredRole) => {
     // If authenticate was called, req.user is populated.
     // If not, we might need to call it or handle it here.
     if (!req.user || !req.user.id) {
+      logger.error({ path: req.originalUrl, method: req.method }, 'Unauthorized access attempt: Authentication required');
       return res.status(401).json({ success: false, error: 'Unauthorized: Authentication required' });
     }
 
     if (req.user.role !== requiredRole) {
+      logger.error({ 
+        path: req.originalUrl, 
+        method: req.method, 
+        userId: req.user.id, 
+        userRole: req.user.role, 
+        requiredRole 
+      }, 'Forbidden access attempt: Insufficient permissions');
       return res.status(403).json({ success: false, error: 'Forbidden: Insufficient permissions' });
     }
 

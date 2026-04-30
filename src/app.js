@@ -7,7 +7,20 @@ const logger = require('./lib/logger');
 const app = express();
 const pinoHttp = require('pino-http')({ 
   logger,
-  genReqId: (req) => req.headers['x-request-id'] || Math.random().toString(36).substring(7)
+  genReqId: (req) => req.headers['x-request-id'] || Math.random().toString(36).substring(7),
+  serializers: {
+    req: (req) => ({
+      id: req.id,
+      method: req.method,
+      url: req.url,
+      query: req.query,
+      remoteAddress: req.remoteAddress,
+      remotePort: req.remotePort,
+    }),
+    res: (res) => ({
+      statusCode: res.statusCode,
+    }),
+  },
 });
 
 // Apply pino-http logger
