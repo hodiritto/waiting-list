@@ -3,6 +3,7 @@ const router = express.Router();
 const WaitingList = require('../models/WaitingList');
 const { sendEmailTask } = require('../services/emailProducer');
 const logger = require('../lib/logger');
+const { verifyTurnstileToken } = require('../lib/turnstile');
 
 const { authenticate, authorizeRole } = require('../middleware/authMiddleware');
 
@@ -19,7 +20,7 @@ router.post('/ping-email', async (req, res) => {
     const normalizedTo = normalizeEmail(to);
 
     if (!normalizedTo) {
-      return res.status(400).json({ success: false, error: 'Recipient email is required' });
+      return res.status(400).json({ success: false, error: 'L\'email del destinatario è obbligatoria' });
     }
 
     logger.info(
@@ -56,9 +57,25 @@ router.post('/ping-email', async (req, res) => {
 // @access  Public
 router.post('/write', async (req, res) => {
   try {
-    const { email, name, type, message } = req.body;
+    const { email, name, type, profile, message, cfTurnstileResponse } = req.body;
+
+    // Verify Turnstile Token
+    const isHuman = await verifyTurnstileToken(cfTurnstileResponse);
+    if (!isHuman) {
+      return res.status(400).json({ 
+        success: false, 
+        error: 'Verifica umana fallita. Per favore riprova.' 
+      });
+    }
+
     const normalizedEmail = normalizeEmail(email);
-    const normalizedType = allowedTypes.has(type) ? type : 'worker';
+    
+    // Map profile or type to a valid enum value
+    let targetType = type || profile;
+    if (targetType === 'lavoratore') targetType = 'worker';
+    if (targetType === 'azienda' || targetType === 'company') targetType = 'company';
+    
+    const normalizedType = allowedTypes.has(targetType) ? targetType : 'worker';
 
     logger.info(
       { email: normalizedEmail, type: normalizedType, hasName: Boolean(name) },
@@ -66,20 +83,19 @@ router.post('/write', async (req, res) => {
     );
 
     if (!normalizedEmail) {
-      return res.status(400).json({ success: false, error: 'Email is required' });
+      return res.status(400).json({ success: false, error: 'L\'email è obbligatoria' });
     }
 
     // Check if user is already in the list
     const existing = await WaitingList.findOne({ email: normalizedEmail });
     if (existing) {
-      logger.warn({ email: normalizedEmail }, 'Duplicate waiting-list entry attempt');
+      logger.info({ email: normalizedEmail }, 'Duplicate waiting-list entry attempt');
 
-      // Error message for duplicate email
-      return res.status(400).json({ 
+      // More user-friendly message for duplicate email
+      return res.status(409).json({ 
         success: false, 
-        error: 'Questa email è già registrata nella nostra waiting list.' 
+        error: 'Risulti già iscritto alla nostra lista d\'attesa. Ti avviseremo non appena saremo pronti! Se credi ci sia un problema, contattaci all\'indirizzo sandra@hodiritto.com' 
       });
-    
     }
 
     const entry = await WaitingList.create({ 
@@ -98,7 +114,7 @@ router.post('/write', async (req, res) => {
       subject: 'Grazie per esserti iscritto alla waiting list!',
       template: 'waitinglist-user',
       context: {
-        name: name || 'Amico',
+        name: name || 'Utente',
         message: `Grazie per esserti iscritto alla nostra waiting list! Ti terremo aggiornato sui nostri progressi e ti contatteremo non appena avremo novità. Nel frattempo, se vuoi saperne di più su di noi, visita il nostro sito.`,
         ctaText: 'Visita il sito',
         ctaLink: 'https://hodiritto.com'
@@ -158,14 +174,14 @@ router.get('/', authenticate, authorizeRole('admin'), async (req, res) => {
     res.status(200).json(entries);
   } catch (err) {
     logger.error({ err }, 'Error listing waiting-list entries');
-    res.status(500).json({ success: false, error: 'Server Error' });
+    res.status(500).json({ success: false, error: 'Errore del server' });
   }
 });
 
 // @desc    Delete entry from waiting list
 // @route   DELETE /:id
-// @access  Public (or admin)
-router.delete('/:id', async (req, res) => {
+// @access  Admin only
+router.delete('/:id', authenticate, authorizeRole('admin'), async (req, res) => {
   try {
     const entry = await WaitingList.findById(req.params.id);
 

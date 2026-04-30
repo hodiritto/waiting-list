@@ -3,17 +3,17 @@ const mongoose = require('mongoose');
 const waitingListSchema = new mongoose.Schema({
   email: {
     type: String,
-    required: [true, 'Please add an email'],
+    required: [true, 'Per favore inserisci un\'email'],
     unique: true,
     match: [
       /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/,
-      'Please add a valid email'
+      'Per favore inserisci un\'email valida'
     ]
   },
   name: {
     type: String,
     trim: true,
-    maxlength: [50, 'Name can not be more than 50 characters']
+    maxlength: [50, 'Il nome non può superare i 50 caratteri']
   },
   type: {
     type: String,
@@ -23,7 +23,7 @@ const waitingListSchema = new mongoose.Schema({
   message: {
     type: String,
     trim: true,
-    maxlength: [500, 'Message can not be more than 500 characters']
+    maxlength: [500, 'Il messaggio non può superare i 500 caratteri']
   },
   createdAt: {
     type: Date,
