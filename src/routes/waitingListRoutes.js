@@ -7,6 +7,8 @@ const { verifyTurnstileToken } = require('../lib/turnstile');
 
 const { authenticate, authorizeRole } = require('../middleware/authMiddleware');
 
+const { sendError, ErrorCodes } = require('../lib/errorUtils');
+
 const allowedTypes = new Set(['worker', 'company']);
 
 const normalizeEmail = (email) => (typeof email === 'string' ? email.trim().toLowerCase() : '');
@@ -20,7 +22,7 @@ router.post('/ping-email', async (req, res) => {
     const normalizedTo = normalizeEmail(to);
 
     if (!normalizedTo) {
-      return res.status(400).json({ success: false, error: 'L\'email del destinatario è obbligatoria' });
+      return sendError(res, 400, ErrorCodes.BAD_REQUEST, 'L\'email del destinatario è obbligatoria');
     }
 
     logger.info(
@@ -48,7 +50,7 @@ router.post('/ping-email', async (req, res) => {
     res.status(200).json({ success: true, message: 'Ping sent to queue' });
   } catch (err) {
     logger.error({ err }, 'Error in /ping-email');
-    res.status(500).json({ success: false, error: 'Failed to queue email' });
+    sendError(res, 500, ErrorCodes.INTERNAL_SERVER_ERROR, 'Invio email fallito');
   }
 });
 
@@ -62,10 +64,7 @@ router.post('/write', async (req, res) => {
     // Verify Turnstile Token
     const isHuman = await verifyTurnstileToken(cfTurnstileResponse);
     if (!isHuman) {
-      return res.status(400).json({ 
-        success: false, 
-        error: 'Verifica umana fallita. Per favore riprova.' 
-      });
+      return sendError(res, 400, ErrorCodes.BAD_REQUEST, 'Verifica umana fallita. Per favore riprova.');
     }
 
     const normalizedEmail = normalizeEmail(email);
@@ -83,7 +82,7 @@ router.post('/write', async (req, res) => {
     );
 
     if (!normalizedEmail) {
-      return res.status(400).json({ success: false, error: 'L\'email è obbligatoria' });
+      return sendError(res, 400, ErrorCodes.BAD_REQUEST, 'L\'email è obbligatoria');
     }
 
     // Check if user is already in the list
@@ -92,10 +91,7 @@ router.post('/write', async (req, res) => {
       logger.info({ email: normalizedEmail }, 'Duplicate waiting-list entry attempt');
 
       // More user-friendly message for duplicate email
-      return res.status(409).json({ 
-        success: false, 
-        error: 'Risulti già iscritto alla nostra lista d\'attesa. Ti avviseremo non appena saremo pronti! Se credi ci sia un problema, contattaci all\'indirizzo sandra@hodiritto.com' 
-      });
+      return sendError(res, 409, ErrorCodes.CONFLICT, 'Risulti già iscritto alla nostra lista d\'attesa. Ti avviseremo non appena saremo pronti!');
     }
 
     const entry = await WaitingList.create({ 
@@ -148,19 +144,13 @@ router.post('/write', async (req, res) => {
     if (err.name === 'ValidationError') {
       logger.warn({ message: err.message }, 'Validation error in /write');
       const messages = Object.values(err.errors).map(val => val.message);
-      return res.status(400).json({
-        success: false,
-        error: messages.join('. ')
-      });
+      return sendError(res, 400, ErrorCodes.VALIDATION_ERROR, messages.join('. '));
     }
 
     logger.error({ err }, 'Unexpected error in /write');
 
     // Error message for unexpected server error
-    res.status(500).json({
-      success: false,
-      error: 'Errore interno del server. Riprova più tardi.'
-    });
+    sendError(res, 500, ErrorCodes.INTERNAL_SERVER_ERROR, 'Errore interno del server. Riprova più tardi.');
   }
 });
 
@@ -174,7 +164,7 @@ router.get('/', authenticate, authorizeRole('admin'), async (req, res) => {
     res.status(200).json(entries);
   } catch (err) {
     logger.error({ err }, 'Error listing waiting-list entries');
-    res.status(500).json({ success: false, error: 'Errore del server' });
+    sendError(res, 500, ErrorCodes.INTERNAL_SERVER_ERROR, 'Errore nel recupero della lista');
   }
 });
 
@@ -186,10 +176,7 @@ router.delete('/:id', authenticate, authorizeRole('admin'), async (req, res) => 
     const entry = await WaitingList.findById(req.params.id);
 
     if (!entry) {
-      return res.status(404).json({
-        success: false,
-        error: 'Voce non trovata'
-      });
+      return sendError(res, 404, ErrorCodes.NOT_FOUND, 'Voce non trovata');
     }
 
     await entry.deleteOne();
@@ -200,10 +187,7 @@ router.delete('/:id', authenticate, authorizeRole('admin'), async (req, res) => 
     });
   } catch (err) {
     logger.error({ err, id: req.params.id }, 'Error deleting waiting-list entry');
-    res.status(500).json({
-      success: false,
-      error: 'Errore interno del server'
-    });
+    sendError(res, 500, ErrorCodes.INTERNAL_SERVER_ERROR, 'Errore nell\'eliminazione della voce');
   }
 });
 

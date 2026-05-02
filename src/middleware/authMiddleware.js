@@ -1,4 +1,5 @@
 const logger = require('../lib/logger');
+const { sendError, ErrorCodes } = require('../lib/errorUtils');
 
 /**
  * Authentication middleware - uses headers injected by the hodiritto-auth gateway.
@@ -14,7 +15,7 @@ const authenticate = (req, res, next) => {
       method: req.method,
       hasToken: !!internalToken
     }, 'Unauthorized access attempt: Invalid or missing internal secret');
-    return res.status(401).json({ success: false, error: 'Unauthorized: Gateway trust failed' });
+    return sendError(res, 401, ErrorCodes.GATEWAY_TRUST_FAILED, 'Accesso negato: fiducia gateway fallita');
   }
 
   // 2. Local development mock
@@ -51,7 +52,7 @@ const authorizeRole = (requiredRole) => {
   return (req, res, next) => {
     if (!req.user || !req.user.id) {
       logger.error({ path: req.originalUrl, method: req.method }, 'Unauthorized access attempt: Authentication required');
-      return res.status(401).json({ success: false, error: 'Unauthorized: Authentication required' });
+      return sendError(res, 401, ErrorCodes.UNAUTHORIZED, 'Autenticazione richiesta');
     }
 
     // Admin can access everything, otherwise check specific role
@@ -63,7 +64,7 @@ const authorizeRole = (requiredRole) => {
         userRole: req.user.role, 
         requiredRole 
       }, 'Forbidden access attempt: Insufficient permissions');
-      return res.status(403).json({ success: false, error: 'Forbidden: Insufficient permissions' });
+      return sendError(res, 403, ErrorCodes.FORBIDDEN, 'Permessi insufficienti');
     }
 
     next();
