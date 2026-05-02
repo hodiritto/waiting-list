@@ -5,6 +5,7 @@ const waitingListRoutes = require('./routes/waitingListRoutes');
 const logger = require('./lib/logger');
 
 const app = express();
+app.set('trust proxy', true);
 const pinoHttp = require('pino-http')({ 
   logger,
   genReqId: (req) => req.headers['x-request-id'] || Math.random().toString(36).substring(7),

@@ -4,9 +4,21 @@ const logger = require('../lib/logger');
  * Authentication middleware - uses headers injected by the hodiritto-auth gateway.
  */
 const authenticate = (req, res, next) => {
-  // If authentication is disabled (for local development only)
-  // Safety: NEVER skip authentication in production mode
-  if (process.env.AUTHENTICATION === 'false' && process.env.NODE_ENV !== 'production') {
+  // 1. Internal Secret Validation (Trust layer)
+  const internalToken = req.headers['x-internal-token'];
+  const isLocalDev = process.env.NODE_ENV !== 'production' && process.env.AUTHENTICATION === 'false';
+
+  if (!isLocalDev && internalToken !== process.env.INTERNAL_SECRET) {
+    logger.error({ 
+      path: req.originalUrl, 
+      method: req.method,
+      hasToken: !!internalToken
+    }, 'Unauthorized access attempt: Invalid or missing internal secret');
+    return res.status(401).json({ success: false, error: 'Unauthorized: Gateway trust failed' });
+  }
+
+  // 2. Local development mock
+  if (isLocalDev) {
     req.user = {
       id: 'mock-user-id',
       sub: 'mock-user-id',
@@ -16,7 +28,7 @@ const authenticate = (req, res, next) => {
     return next();
   }
 
-  // Extract user info from headers set by the gateway
+  // 3. Extract user info from headers set by the gateway
   const userId = req.headers['x-user-id'];
   const email = req.headers['x-user-email'];
   const role = req.headers['x-user-role'];
@@ -37,14 +49,13 @@ const authenticate = (req, res, next) => {
  */
 const authorizeRole = (requiredRole) => {
   return (req, res, next) => {
-    // If authenticate was called, req.user is populated.
-    // If not, we might need to call it or handle it here.
     if (!req.user || !req.user.id) {
       logger.error({ path: req.originalUrl, method: req.method }, 'Unauthorized access attempt: Authentication required');
       return res.status(401).json({ success: false, error: 'Unauthorized: Authentication required' });
     }
 
-    if (req.user.role !== requiredRole) {
+    // Admin can access everything, otherwise check specific role
+    if (req.user.role !== 'admin' && req.user.role !== requiredRole) {
       logger.error({ 
         path: req.originalUrl, 
         method: req.method, 
