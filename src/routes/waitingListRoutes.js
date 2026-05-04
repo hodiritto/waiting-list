@@ -125,10 +125,10 @@ router.post('/write', async (req, res) => {
       subject: 'Nuovo iscritto alla waiting list',
       template: 'waitinglist-admin',
       context: {
-        name: 'Team HoDiritto',
+        name: name || 'N/A',
         email: normalizedEmail,
         type: normalizedType,
-        message: `E stato aggiunto un nuovo utente alla waiting list: ${name} (${normalizedEmail})`,
+        message: message || '',
         ctaText: 'Visualizza la lista',
         ctaLink: 'https://hodiritto.com/dashboard/users'
       }
