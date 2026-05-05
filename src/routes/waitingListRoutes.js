@@ -49,7 +49,7 @@ router.post('/ping-email', async (req, res) => {
 
     res.status(200).json({ success: true, message: 'Ping sent to queue' });
   } catch (err) {
-    logger.error({ err }, 'Error in /ping-email');
+    logger.error({ err, requestId: req.id }, 'Error in /ping-email');
     sendError(res, 500, ErrorCodes.INTERNAL_SERVER_ERROR, 'Invio email fallito');
   }
 });
@@ -147,7 +147,7 @@ router.post('/write', async (req, res) => {
       return sendError(res, 400, ErrorCodes.VALIDATION_ERROR, messages.join('. '));
     }
 
-    logger.error({ err }, 'Unexpected error in /write');
+    logger.error({ err, requestId: req.id }, 'Unexpected error in /write');
 
     // Error message for unexpected server error
     sendError(res, 500, ErrorCodes.INTERNAL_SERVER_ERROR, 'Errore interno del server. Riprova più tardi.');
@@ -163,7 +163,7 @@ router.get('/', authenticate, authorizeRole('admin'), async (req, res) => {
     const entries = await WaitingList.find().sort({ createdAt: -1 });
     res.status(200).json(entries);
   } catch (err) {
-    logger.error({ err }, 'Error listing waiting-list entries');
+    logger.error({ err, requestId: req.id }, 'Error listing waiting-list entries');
     sendError(res, 500, ErrorCodes.INTERNAL_SERVER_ERROR, 'Errore nel recupero della lista');
   }
 });
@@ -186,7 +186,7 @@ router.delete('/:id', authenticate, authorizeRole('admin'), async (req, res) => 
       data: {}
     });
   } catch (err) {
-    logger.error({ err, id: req.params.id }, 'Error deleting waiting-list entry');
+    logger.error({ err, requestId: req.id }, 'Error deleting waiting-list entry');
     sendError(res, 500, ErrorCodes.INTERNAL_SERVER_ERROR, 'Errore nell\'eliminazione della voce');
   }
 });

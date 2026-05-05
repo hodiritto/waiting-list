@@ -9,11 +9,10 @@ const authenticate = (req, res, next) => {
   const internalToken = req.headers['x-internal-token'];
   const isLocalDev = process.env.NODE_ENV !== 'production' && process.env.AUTHENTICATION === 'false';
 
-  if (!isLocalDev && internalToken !== process.env.INTERNAL_SECRET) {
+  const internalSecret = process.env.INTERNAL_SECRET;
+  if (!isLocalDev && (!internalSecret || internalToken !== internalSecret)) {
     logger.error({ 
-      path: req.originalUrl, 
-      method: req.method,
-      hasToken: !!internalToken
+      requestId: req.id
     }, 'Unauthorized access attempt: Invalid or missing internal secret');
     return sendError(res, 401, ErrorCodes.GATEWAY_TRUST_FAILED, 'Accesso negato: fiducia gateway fallita');
   }
@@ -51,18 +50,14 @@ const authenticate = (req, res, next) => {
 const authorizeRole = (requiredRole) => {
   return (req, res, next) => {
     if (!req.user || !req.user.id) {
-      logger.error({ path: req.originalUrl, method: req.method }, 'Unauthorized access attempt: Authentication required');
+      logger.error({ requestId: req.id }, 'Unauthorized access attempt: Authentication required');
       return sendError(res, 401, ErrorCodes.UNAUTHORIZED, 'Autenticazione richiesta');
     }
 
     // Admin can access everything, otherwise check specific role
     if (req.user.role !== 'admin' && req.user.role !== requiredRole) {
       logger.error({ 
-        path: req.originalUrl, 
-        method: req.method, 
-        userId: req.user.id, 
-        userRole: req.user.role, 
-        requiredRole 
+        requestId: req.id
       }, 'Forbidden access attempt: Insufficient permissions');
       return sendError(res, 403, ErrorCodes.FORBIDDEN, 'Permessi insufficienti');
     }

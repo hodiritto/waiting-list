@@ -57,8 +57,7 @@ app.use((err, req, res, next) => {
   logger.error(
     {
       err,
-      method: req.method,
-      path: req.originalUrl
+      requestId: req.id
     },
     'Unhandled route error'
   );
