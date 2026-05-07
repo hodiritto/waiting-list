@@ -13,47 +13,6 @@ const allowedTypes = new Set(['worker', 'company']);
 
 const normalizeEmail = (email) => (typeof email === 'string' ? email.trim().toLowerCase() : '');
 
-// @desc    Ping email test
-// @route   POST /ping-email
-// @access  Public
-router.post('/ping-email', async (req, res) => {
-  try {
-    const { to, from, message } = req.body;
-    const normalizedTo = normalizeEmail(to);
-
-    if (!normalizedTo) {
-      return sendError(res, 400, ErrorCodes.BAD_REQUEST, 'L\'email del destinatario è obbligatoria');
-    }
-
-    logger.info(
-      {
-        to: normalizedTo,
-        from,
-        hasMessage: Boolean(message)
-      },
-      'Ping email request received'
-    );
-
-    await sendEmailTask({
-      to: normalizedTo,
-      from: from || 'noreply@hodiritto.com',
-      subject: 'Test Email from Waiting List',
-      template: 'basic',
-      context: {
-        name: 'Davide',
-        message: message || 'ping!',
-        ctaText: 'Visita il sito',
-        ctaLink: 'https://hodiritto.it'
-      }
-    });
-
-    res.status(200).json({ success: true, message: 'Ping sent to queue' });
-  } catch (err) {
-    logger.error({ err, requestId: req.id }, 'Error in /ping-email');
-    sendError(res, 500, ErrorCodes.INTERNAL_SERVER_ERROR, 'Invio email fallito');
-  }
-});
-
 // @desc    Add entry to waiting list
 // @route   POST /write
 // @access  Public

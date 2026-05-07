@@ -1,6 +1,6 @@
 {
   "name": "waiting-list",
-  "version": "1.0.0",
+  "version": "1.0.7",
   "description": "Waiting list service for hodiritto",
   "main": "src/server.js",
   "scripts": {
