@@ -1,6 +1,6 @@
 const express = require('express');
 const cors = require('cors');
-const rateLimit = require('express-rate-limit');
+const mongoose = require('mongoose');
 const waitingListRoutes = require('./routes/waitingListRoutes');
 const logger = require('./lib/logger');
 
@@ -27,33 +27,32 @@ const pinoHttp = require('pino-http')({
 // Apply pino-http logger
 app.use(pinoHttp);
 
-// Rate limiting
-const generalLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per window
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { success: false, error: 'Too many requests, please try again later.' }
-});
+// Health check (BEFORE other middlewares)
+app.get('/health', (req, res) => {
+  const dbStatus = mongoose.connection.readyState;
+  const statusMap = {
+    0: 'disconnected',
+    1: 'connected',
+    2: 'connecting',
+    3: 'disconnecting',
+  };
 
-// Apply general limiter to all routes
-app.use(generalLimiter);
+  const isHealthy = dbStatus === 1;
+
+  res.status(isHealthy ? 200 : 503).json({
+    status: isHealthy ? 'ok' : 'unhealthy',
+    database: statusMap[dbStatus] || 'unknown',
+    service: 'waiting-list',
+    uptime: process.uptime(),
+    timestamp: new Date().toISOString()
+  });
+});
 
 // Body parser
 app.use(express.json());
 
 // Enable CORS
 app.use(cors());
-
-// Health check
-app.get('/health', (req, res) => {
-  res.status(200).json({
-    status: 'ok',
-    service: 'waiting-list',
-    uptime: process.uptime(),
-    timestamp: new Date().toISOString()
-  });
-});
 
 // Routes
 app.use('/', waitingListRoutes);
