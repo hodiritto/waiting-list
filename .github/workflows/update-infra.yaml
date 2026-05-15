@@ -41,7 +41,7 @@ jobs:
           path: infrastructure
           commit-message: "chore(deps): update waiting-list to ${{ steps.get_version.outputs.VERSION }}"
           committer: GitHub <noreply@github.com>
-          author: ${{ github.actor }} <${{ github.actor }}@users.noreply.github.com>
+          author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
           signoff: false
           branch: update-waiting-list-${{ steps.get_version.outputs.VERSION }}
           delete-branch: true
